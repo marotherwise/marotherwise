@@ -1,0 +1,14 @@
+{
+  "name": "marotherwise",
+  "private": true,
+  "scripts": {
+    "art": "node scripts/brand.cjs",
+    "activity": "node scripts/brand.cjs activity"
+  },
+  "dependencies": {
+    "fontkit": "^2.0.4"
+  },
+  "devDependencies": {
+    "wawoff2": "^2.0.1"
+  }
+}

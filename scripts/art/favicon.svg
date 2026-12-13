@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19 20" shape-rendering="crispEdges">
+  <title>@marotherwise</title>
+  <rect width="19" height="20" fill="#101210"/>
+  <path fill="#dc281b" d="
+    M6 2h7v1H6Z
+    M4 3h11v1H4Z
+    M3 4h4v1H3ZM12 4h4v1H12Z
+    M2 5h3v1H2ZM14 5h3v1H14Z
+    M2 6h2v1H2ZM8 6h3v1H8ZM12 6h2v1H12ZM15 6h2v1H15Z
+    M1 7h3v1H1ZM6 7h8v1H6ZM15 7h3v1H15Z
+    M1 8h2v1H1ZM5 8h4v1H5ZM11 8h3v1H11ZM16 8h2v1H16Z
+    M1 9h2v1H1ZM5 9h3v1H5ZM11 9h3v1H11ZM16 9h2v1H16Z
+    M1 10h2v1H1ZM5 10h3v1H5ZM11 10h3v1H11ZM16 10h2v1H16Z
+    M1 11h2v1H1ZM5 11h3v1H5ZM11 11h3v1H11ZM15 11h3v1H15Z
+    M1 12h3v1H1ZM6 12h11v1H6Z
+    M2 13h2v1H2ZM7 13h4v1H7ZM12 13h4v1H12Z
+    M2 14h3v1H2Z
+    M3 15h4v1H3ZM13 15h2v1H13Z
+    M4 16h11v1H4Z
+    M6 17h7v1H6Z"/>
+</svg>
