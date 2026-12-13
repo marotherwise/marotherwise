@@ -131,8 +131,8 @@ function arrow(x, y, k, fill) {
 const site = "marotherwise.com";
 
 function hero(t) {
-  const W = 1200, crop = { y: 30, h: 220 }, k = 3;
-  const w = W - 10, ph = crop.h * k, strip = 96;
+  const W = 1200, crop = { y: 40, h: 136 }, k = 3;
+  const w = W - 10, ph = crop.h * k, strip = 84;
   const H = ph + strip + 10, h = H - 10;
   const wall = art(`wallpaper-${t.wall}.png`);
   const quote = "building things, thinking otherwise.";
@@ -140,9 +140,9 @@ function hero(t) {
     windowBox(t, 0, 0, w, h),
     `<svg x="3" y="3" width="${w - 6}" height="${ph}" viewBox="0 ${crop.y} 400 ${crop.h}" preserveAspectRatio="xMidYMid slice"><image width="400" height="300" style="image-rendering:pixelated" href="data:image/png;base64,${wall}"/></svg>`,
     `<rect x="0" y="${ph + 3}" width="${w}" height="3" fill="${t.line}"/>`,
-    pixels(at, 32, ph + 30, 2.5, t.red, t.red),
-    text("marotherwise", 92, ph + 66, { size: 34, weight: 700, fill: t.ink }),
-    text(quote, w - 32, ph + 64, { size: 24, weight: 500, fill: t.dim, anchor: "end" }),
+    pixels(at, 32, ph + 24, 2.5, t.red, t.red),
+    text("marotherwise", 92, ph + 60, { size: 34, weight: 700, fill: t.ink }),
+    text(quote, w - 32, ph + 58, { size: 24, weight: 500, fill: t.dim, anchor: "end" }),
   ].join(""));
 }
 
@@ -181,44 +181,6 @@ function spotlight(t) {
     text(open, tx + 20, 452, { size: 19, weight: 700, fill: "#e2e8de" }),
     arrow(tx + ow - 38, 436, 2.5, "#e2e8de"),
   ].join(""));
-}
-
-const projects = [
-  { id: "sharp", icon: "sharp", name: "Sharp", tags: "Windows · Notes", text: "Write in Markdown and see it take shape as you type. Notes save locally.", link: "GitHub" },
-  { id: "lmzh", icon: "lmzh", name: "LMZH", tags: "Windows · Local AI", text: "Check which AI models fit your PC, then chat with them offline.", link: "GitHub" },
-  { id: "prayertray", icon: "prayer", name: "PrayerTray", tags: "Windhawk · Windows", text: "See the next prayer beside the clock. Click for today’s prayer times.", link: "GitHub" },
-  { id: "highlighter", icon: "marker", name: "Highlighter Plus", tags: "Chrome · Extension", text: "Mark text on a page in five colors. Your highlights stay in your browser.", link: "Chrome Web Store" },
-  { id: "readme", icon: "readme", name: "README Generator", tags: "Web · GitHub", text: "Pick a template, edit your GitHub profile and preview the Markdown.", link: "Open" },
-  { id: "more", icon: "github", name: "Everything else", tags: "GitHub · Repositories", text: "Small tools, experiments and things that work a little otherwise.", link: "All repositories" },
-];
-
-function card(t, p) {
-  const W = 590, H = 270;
-  const w = W - 10, h = H - 10;
-  const lines = wrap(p.text, w - 60, 19, 400).slice(0, 2);
-  return win(t, W, H, [
-    pixels(marks[p.icon], 28, 72, 4, t.ink, t.red),
-    text(p.name, 98, 104, { size: 32, weight: 700, fill: t.ink }),
-    text(p.tags, 98, 132, { size: 16, weight: 500, fill: t.dim }),
-    lines.map((l, i) => text(l, 30, 178 + i * 28, { size: 19, weight: 400, fill: t.ink })).join(""),
-    text(p.link, 30, h - 22, { size: 17, weight: 700, fill: t.red }),
-    arrow(30 + measure(p.link, 17, 700) + 10, h - 35, 2, t.red),
-  ].join(""));
-}
-
-function toolkit(t) {
-  const W = 1200, H = 146;
-  const w = W - 10, h = H - 10;
-  const tools = ["TypeScript", "JavaScript", "React", "Node.js", "three.js", "HTML", "CSS", "Python", "C#", "C++", "Discord"];
-  let x = 30, y = 72, svg = "";
-  for (const label of tools) {
-    const c = chip(t, x, y, label, { size: 18 });
-    if (x + c.w > w - 30) { x = 30; y += 52; }
-    const c2 = chip(t, x, y, label, { size: 18 });
-    svg += `<rect x="${x + 4}" y="${y + 4}" width="${c2.w}" height="36" fill="${t.shadow}"/>` + c2.svg;
-    x += c2.w + 14;
-  }
-  return win(t, W, H, svg);
 }
 
 function footer(t) {
@@ -312,13 +274,9 @@ fs.mkdirSync(out, { recursive: true });
 const files = {
   hero,
   "title-now": (t) => heading(t, "Now"),
-  "title-work": (t) => heading(t, "Work"),
-  "title-toolkit": (t) => heading(t, "Toolkit"),
   "title-activity": (t) => heading(t, "Activity"),
   spotlight,
-  toolkit,
   footer,
-  ...Object.fromEntries(projects.map((p) => ["card-" + p.id, (t) => card(t, p)])),
 };
 function write(name, draw) {
   for (const [mode, t] of Object.entries(themes)) {
