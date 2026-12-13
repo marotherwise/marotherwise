@@ -1,4 +1,4 @@
-// Draws the profile README art in the marotherwise style: 1-bit windows,
+// Draws the profile README art in the marotherwise style: 1-bit panels,
 // Readex Pro set as outlines, pixel marks and the desk wallpapers.
 // Run: node scripts/brand.cjs            (everything, into .github/assets/*-dark.svg and *-light.svg)
 //      node scripts/brand.cjs activity   (only the contribution graph; the daily workflow runs this)
@@ -10,7 +10,6 @@ const fontkit = require("fontkit");
 const root = path.join(__dirname, "..");
 const out = path.join(root, ".github/assets");
 const latin = fontkit.openSync(path.join(__dirname, "fonts/readex-pro-latin.ttf"));
-const arabic = fontkit.openSync(path.join(__dirname, "fonts/readex-pro-arabic.ttf"));
 const marks = require("./marks.json");
 const art = (f) => fs.readFileSync(path.join(__dirname, "art", f)).toString("base64");
 
@@ -23,9 +22,7 @@ const themes = {
 
 const fonts = {};
 function face(text, weight) {
-  const isArabic = /[؀-ۿ]/.test(text);
-  const key = (isArabic ? "ar" : "la") + weight;
-  return (fonts[key] ??= (isArabic ? arabic : latin).getVariation({ wght: weight }));
+  return (fonts[weight] ??= latin.getVariation({ wght: weight }));
 }
 
 function measure(text, size, weight = 400) {
@@ -98,29 +95,19 @@ function frame(t, w, h, inner) {
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${inner}</svg>\n`;
 }
 
-// A desktop window from the CRT: hard shadow, striped title bar, close box.
-function windowBox(t, x, y, w, h, title, icon) {
-  const bar = 44, b = 3, s = 8;
-  const label = title ? measure(title, 18, 600) : 0;
-  const iconW = icon ? 28 + 10 : 0;
-  const boxW = label + iconW + 28;
-  const mid = x + w / 2;
-  const stripes = [];
-  for (let k = 0; k < 4; k++) {
-    const sy = y + 13 + k * 5;
-    stripes.push(`<rect x="${x + 14}" y="${sy}" width="${w - 28 - 40}" height="2" fill="${t.line}"/>`);
-  }
+// A window from the CRT, without the title bar: border and hard shadow.
+function windowBox(t, x, y, w, h) {
+  const b = 3, s = 8;
   return [
     `<rect x="${x + s}" y="${y + s}" width="${w}" height="${h}" fill="${t.shadow}"/>`,
     `<rect x="${x + b / 2}" y="${y + b / 2}" width="${w - b}" height="${h - b}" fill="${t.panel}" stroke="${t.line}" stroke-width="${b}"/>`,
-    stripes.join(""),
-    `<rect x="${mid - boxW / 2}" y="${y + 6}" width="${boxW}" height="${bar - 12}" fill="${t.panel}"/>`,
-    icon ? pixels(marks[icon], mid - boxW / 2 + 14, y + 12, 2, t.ink, t.red) : "",
-    title ? text(title, mid - boxW / 2 + 14 + iconW, y + 29, { size: 18, weight: 600, fill: t.ink }) : "",
-    `<rect x="${x + w - 44}" y="${y + 9}" width="${30}" height="${26}" fill="${t.panel}" stroke="${t.line}" stroke-width="2"/>`,
-    `<path d="M${x + w - 36} ${y + 15}l14 14M${x + w - 22} ${y + 15}l-14 14" stroke="${t.red}" stroke-width="3" shape-rendering="auto"/>`,
-    `<rect x="${x}" y="${y + bar}" width="${w - 0}" height="${b}" fill="${t.line}"/>`,
   ].join("");
+}
+
+// Pieces were laid out under a 44px title bar; this drops the bar and moves them up.
+const BAR = 44;
+function win(t, W, H, inner) {
+  return frame(t, W, H - BAR, windowBox(t, 0, 0, W - 10, H - BAR - 10) + `<g transform="translate(0 -${BAR})">${inner}</g>`);
 }
 
 function chip(t, x, y, label, { size = 17, fill, color, border } = {}) {
@@ -132,11 +119,7 @@ function chip(t, x, y, label, { size = 17, fill, color, border } = {}) {
   };
 }
 
-// Readex Pro has no arrows, so these are drawn on the pixel grid.
-function caret(x, y, k, fill) {
-  return [[0, 0, 5], [1, 1, 3], [2, 2, 1]].map(([dx, dy, n]) => `<rect x="${r(x + dx * k)}" y="${r(y + dy * k)}" width="${r(n * k)}" height="${r(k)}" fill="${fill}"/>`).join("");
-}
-
+// Readex Pro has no arrows, so this one is drawn on the pixel grid.
 function arrow(x, y, k, fill) {
   const cells = [[2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [6, 1], [6, 2], [6, 3], [6, 4]];
   for (let i = 0; i < 6; i++) { cells.push([5 - i, 1 + i]); if (i < 5) cells.push([4 - i, 1 + i]); }
@@ -148,53 +131,26 @@ function arrow(x, y, k, fill) {
 const site = "marotherwise.com";
 
 function hero(t) {
-  const W = 1200, H = 470;
-  const x = 0, y = 0, w = W - 10, h = H - 10;
+  const W = 1200, crop = { y: 30, h: 220 }, k = 3;
+  const w = W - 10, ph = crop.h * k, strip = 96;
+  const H = ph + strip + 10, h = H - 10;
   const wall = art(`wallpaper-${t.wall}.png`);
-  const top = y + 47;
-  // Menu bar from the CRT desktop.
-  const menu = [
-    pixels(at, x + 20, top + 9, 1.5, t.ink, t.red).replace(/fill="[^"]*"/g, `fill="${t.red}"`),
-    text("marotherwise", x + 54, top + 30, { size: 19, weight: 700, fill: t.ink }),
-    caret(x + 60 + measure("marotherwise", 19, 700), top + 21, 2, t.ink),
-    `<rect x="${x + 204}" y="${top + 12}" width="2" height="22" fill="${t.line}"/>`,
-    text("Desktop", x + 220, top + 30, { size: 19, weight: 500, fill: t.ink }),
-    text("العربية", x + w - 150, top + 30, { size: 19, weight: 600, fill: t.ink, anchor: "end" }),
-    `<rect x="${x + w - 132}" y="${top + 12}" width="2" height="22" fill="${t.line}"/>`,
-    text("12:00", x + w - 24, top + 30, { size: 19, weight: 600, fill: t.ink, anchor: "end" }),
-    `<rect x="${x}" y="${top + 44}" width="${w}" height="3" fill="${t.line}"/>`,
-  ].join("");
-  const body = top + 47;
-  const left = x + 44;
-  const pic = { x: x + w - 44 - 360, y: body + 34, w: 360, h: 270 };
-  let size = 92;
-  while (left + 112 + measure("marotherwise", size, 700) > pic.x - 36) size -= 2;
+  const quote = "building things, thinking otherwise.";
   return frame(t, W, H, [
-    windowBox(t, x, y, w, h, site),
-    menu,
-    pixels(at, left, body + 62, 5, t.red, t.red),
-    text("marotherwise", left + 104, body + 128, { size, weight: 700, fill: t.ink, spacing: -1 }),
-    text("Omar Alhami", left, body + 210, { size: 30, weight: 600, fill: t.ink }),
-    text("building things, thinking otherwise.", left, body + 252, { size: 26, weight: 500, fill: t.red }),
-    text("أبني أشياء، وأفكّر على نحو آخر", left, body + 296, { size: 24, weight: 500, fill: t.dim }),
-    `<rect x="${pic.x - 1.5}" y="${pic.y - 1.5}" width="${pic.w + 3}" height="${pic.h + 3}" fill="none" stroke="${t.line}" stroke-width="3"/>`,
-    `<image x="${pic.x}" y="${pic.y}" width="${pic.w}" height="${pic.h}" style="image-rendering:pixelated" href="data:image/png;base64,${wall}"/>`,
+    windowBox(t, 0, 0, w, h),
+    `<svg x="3" y="3" width="${w - 6}" height="${ph}" viewBox="0 ${crop.y} 400 ${crop.h}" preserveAspectRatio="xMidYMid slice"><image width="400" height="300" style="image-rendering:pixelated" href="data:image/png;base64,${wall}"/></svg>`,
+    `<rect x="0" y="${ph + 3}" width="${w}" height="3" fill="${t.line}"/>`,
+    pixels(at, 32, ph + 30, 2.5, t.red, t.red),
+    text("marotherwise", 92, ph + 66, { size: 34, weight: 700, fill: t.ink }),
+    text(quote, w - 32, ph + 64, { size: 24, weight: 500, fill: t.dim, anchor: "end" }),
   ].join(""));
 }
 
-function heading(t, en, ar) {
+function heading(t, label) {
   const W = 1200, H = 64;
-  const lw = measure(en, 22, 700) + measure("   ·   ", 22, 500) + measure(ar, 22, 600) + 40;
-  const stripes = [];
-  for (let k = 0; k < 4; k++) stripes.push(`<rect x="0" y="${22 + k * 6}" width="${W}" height="2" fill="${t.line}"/>`);
-  const x0 = (W - lw) / 2 + 20;
-  const enW = measure(en, 22, 700), dotW = measure("   ·   ", 22, 500);
   return frame(t, W, H, [
-    stripes.join(""),
-    `<rect x="${(W - lw) / 2}" y="8" width="${lw}" height="48" fill="${t.panel}" stroke="${t.line}" stroke-width="3"/>`,
-    text(en, x0, 41, { size: 22, weight: 700, fill: t.ink }),
-    text("·", x0 + enW + dotW / 2, 41, { size: 22, weight: 700, fill: t.red, anchor: "middle" }),
-    text(ar, x0 + enW + dotW, 41, { size: 22, weight: 600, fill: t.ink }),
+    `<rect x="4" y="27" width="12" height="12" fill="${t.red}"/>`,
+    text(label, 28, 41, { size: 26, weight: 700, fill: t.ink }),
   ].join(""));
 }
 
@@ -213,8 +169,7 @@ function spotlight(t) {
   }
   const open = "open marotherwise.com";
   const ow = measure(open, 19, 700) + 66;
-  return frame(t, W, H, [
-    windowBox(t, 0, 0, w, h, "the desk"),
+  return win(t, W, H, [
     `<rect x="${img.x - 1.5}" y="${img.y - 1.5}" width="${img.w + 3}" height="${img.h + 3}" fill="none" stroke="${t.line}" stroke-width="3"/>`,
     `<image x="${img.x}" y="${img.y}" width="${img.w}" height="${img.h}" preserveAspectRatio="xMidYMid slice" href="data:image/jpeg;base64,${desk}"/>`,
     text("my portfolio,", tx, 128, { size: 40, weight: 700, fill: t.ink }),
@@ -241,8 +196,7 @@ function card(t, p) {
   const W = 590, H = 270;
   const w = W - 10, h = H - 10;
   const lines = wrap(p.text, w - 60, 19, 400).slice(0, 2);
-  return frame(t, W, H, [
-    windowBox(t, 0, 0, w, h, p.name, p.icon),
+  return win(t, W, H, [
     pixels(marks[p.icon], 28, 72, 4, t.ink, t.red),
     text(p.name, 98, 104, { size: 32, weight: 700, fill: t.ink }),
     text(p.tags, 98, 132, { size: 16, weight: 500, fill: t.dim }),
@@ -264,7 +218,7 @@ function toolkit(t) {
     svg += `<rect x="${x + 4}" y="${y + 4}" width="${c2.w}" height="36" fill="${t.shadow}"/>` + c2.svg;
     x += c2.w + 14;
   }
-  return frame(t, W, H, [windowBox(t, 0, 0, w, h, "toolkit"), svg].join(""));
+  return win(t, W, H, svg);
 }
 
 function footer(t) {
@@ -284,10 +238,9 @@ function footer(t) {
     svg += pixels(marks[icon], x, 70, 2, t.ink, t.red) + text(handle, x + 40, 90, { size: 18, weight: 600, fill: t.ink });
     x += widths[i] + 44;
   });
-  return frame(t, W, H, [
-    windowBox(t, 0, 0, w, h, "hi@marotherwise.com"),
+  return win(t, W, H, [
     svg,
-    text("building things, thinking otherwise.", w / 2, 124, { size: 15, weight: 500, fill: t.dim, anchor: "middle" }),
+    text("hi@marotherwise.com", w / 2, 126, { size: 16, weight: 500, fill: t.dim, anchor: "middle" }),
   ].join(""));
 }
 
@@ -315,9 +268,9 @@ async function contributions() {
 }
 
 function activity(t, days) {
-  const W = 1200, H = 330;
+  const W = 1200, H = 346;
   const w = W - 10, h = H - 10;
-  const cell = 16, gap = 4, left = 74, top = 112;
+  const cell = 16, gap = 4, left = 74, top = 128;
   const offset = days[0].date.getUTCDay();
   const weeks = Math.ceil((days.length + offset) / 7);
   const total = days.reduce((n, d) => n + d.count, 0);
@@ -345,9 +298,8 @@ function activity(t, days) {
   t.levels.forEach((c, i) => legend.push(`<rect x="${lx + i * (cell + gap)}" y="${h - 38}" width="${cell}" height="${cell}" fill="${c}"/>`));
   legend.push(text("more", lx + 5 * (cell + gap) + 6, h - 25, { size: 13, weight: 500, fill: t.dim }));
   const updated = days[days.length - 1].date;
-  return frame(t, W, H, [
-    windowBox(t, 0, 0, w, h, "contributions"),
-    text(stats, left, 80, { size: 18, weight: 600, fill: t.ink }),
+  return win(t, W, H, [
+    text(stats, left, 92, { size: 18, weight: 600, fill: t.ink }),
     parts.join(""),
     text(`updated ${MONTHS[updated.getUTCMonth()]} ${updated.getUTCDate()}, ${updated.getUTCFullYear()}`, left, h - 25, { size: 13, weight: 500, fill: t.dim }),
     legend.join(""),
@@ -359,10 +311,10 @@ function activity(t, days) {
 fs.mkdirSync(out, { recursive: true });
 const files = {
   hero,
-  "title-now": (t) => heading(t, "Now", "الآن"),
-  "title-work": (t) => heading(t, "Work", "أعمالي"),
-  "title-toolkit": (t) => heading(t, "Toolkit", "أدواتي"),
-  "title-activity": (t) => heading(t, "Activity", "نشاطي"),
+  "title-now": (t) => heading(t, "Now"),
+  "title-work": (t) => heading(t, "Work"),
+  "title-toolkit": (t) => heading(t, "Toolkit"),
+  "title-activity": (t) => heading(t, "Activity"),
   spotlight,
   toolkit,
   footer,
